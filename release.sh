@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Kullanım: ./release.sh v1.0.0   (önce ./build-all.sh çalışmış olmalı, gh kurulu ve giriş yapılmış olmalı)
 set -e
+[ -n "$JUBATUS_KEYSTORE" ] || { echo "Yayın için JUBATUS_KEYSTORE gerekli (debug APK yayınlanmaz)"; exit 1; }
 V="${1:?sürüm ver, örn: ./release.sh v1.0.0}"
 rm -rf dist/release && mkdir -p dist/release
 cp dist/JubatusRemote.apk dist/release/JubatusRemote.apk

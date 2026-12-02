@@ -69,6 +69,7 @@ object Core {
     }
 
     private suspend fun gesture(s: Session, x1: Float, y1: Float, x2: Float, y2: Float, ms: Long) {
+        if (!ScreenService.running) return
         val r = RemoteAccessibility.inst
         if (r == null) s.send(pkt(T.NOTICE, "code" to "a11y_off")) else r.swipe(x1, y1, x2, y2, ms)
     }
@@ -111,6 +112,7 @@ object Core {
             }
             T.MEDIA -> MediaBridge.fromPc(p, body)
             T.MEDIA_CMD -> MediaBridge.command(app, p.s("cmd"), p.d("v"))
+            T.NOTICE -> Outbox.toast = L("notice_" + p.s("code")) + (p.s("detail").takeIf { it.isNotBlank() }?.let { " (" + it + ")" } ?: "")
             T.FILE_ACK -> Transfers.ack(p.s("xid").toLongOrNull() ?: -1L, p.s("ok") == "true", p.s("err"))
             T.FIND_STOP -> FindPhone.stop()
             T.CALL_ROUTE -> routeCallAudio(app, p.s("to") == "pc")

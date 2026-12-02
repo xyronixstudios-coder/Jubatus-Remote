@@ -30,7 +30,7 @@ fun pkt(type: String, vararg kv: Pair<String, Any?>, payload: Long = 0) = Packet
 
 object T {
     const val PING = "ping"; const val BYE = "bye"; const val NOTICE = "notice"; const val CALL_ROUTE = "call.route"; const val CLIP = "clip"; const val FILE_ACK = "file.ack"; const val MEDIA = "media"; const val MEDIA_CMD = "media.cmd"
-    const val HELLO = "hello"; const val PAIR_STATE = "pair.state"; const val PAIR_OK = "pair.ok"; const val PAIR_NO = "pair.no"
+    const val HELLO = "hello"; const val PAIR_STATE = "pair.state"; const val PAIR_OK = "pair.ok"; const val PAIR_NO = "pair.no"; const val PAIR_COMMIT = "pair.commit"; const val PAIR_REVEAL = "pair.reveal"
     const val BATTERY = "battery"; const val NOTIF = "notif"; const val CALL = "call"
     const val CALL_ANSWER = "call.answer"; const val CALL_REJECT = "call.reject"
     const val FIND = "find"; const val FIND_STOP = "find.stop"

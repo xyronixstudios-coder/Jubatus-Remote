@@ -240,6 +240,26 @@ ob_s4_batt|Pil optimizasyonu|Battery optimization
 ob_s4_batt_t|Uygulama arka planda kapanmasın diye kapat.|Turn it off so the app isn't stopped in the background.
 ob_s4_restricted|Android 13 ve üstü: Uygulama bilgisi → ⋮ → “Kısıtlanmış ayarlara izin ver”.|Android 13 and up: App info → ⋮ → “Allow restricted settings”.
 ob_open_phone_tab|İzinleri aç|Open permissions
+perm_files|Dosya alma|Receive files
+perm_clip|Pano|Clipboard
+perm_notif|Bildirimler|Notifications
+perm_input|Fare ve dokunma kontrolü|Mouse and touch control
+perm_volume|Ses seviyesi|Volume
+perm_power|Kilitle ve uyut|Lock and sleep
+perm_screen|Ekran paylaşımı|Screen sharing
+perm_find|Telefonu çaldırma|Ring phone
+perm_media|Medya kontrolü|Media control
+perm_loc|Konum|Location
+notice_denied|Karşı cihaz bu işleme izin vermiyor|The other device does not allow this
+dev_title|Eşleşmiş cihazlar|Paired devices
+dev_none|Henüz eşleşmiş cihaz yok|No paired devices yet
+dev_connected|Bağlı|Connected
+dev_offline|Çevrimdışı|Offline
+dev_since|Eşleşme|Paired
+dev_allow|Bu cihaz bende şunları yapabilir:|This device may do the following on mine:
+dev_forget|Cihazı kaldır|Remove device
+dev_forget_q|Bu cihazı kaldırmak istiyor musun? Tekrar bağlanmak için yeniden eşleşmek gerekir.|Remove this device? You will have to pair again to reconnect.
+dev_blocked_note|Kaldırılan cihaz, sen elle “Bağlan”a basana kadar (ya da uygulama yeniden başlayana kadar) eşleşme isteği gönderemez.|A removed device cannot send pairing requests until you tap “Connect” yourself (or restart the app).
 """
 }
 

@@ -72,6 +72,10 @@ class Node(
     /** Ağ değişti / bağlantı koptu: beklemeden hemen yeniden ara. */
     fun kick() { kicks.tryEmit(Unit) }
     fun rescan() { failUntil.clear(); logLine("elle arama başlatıldı"); kick() }
+    /** Kullanıcı bilerek bağlanıyor: kaldırılmış cihazların engeli de kalkar. */
+    fun connect(host: String, port: Int = PORT) { trust.unblockAll(); dial(host, port) }
+    fun forget(fp: String) { trust.remove(fp); sessions.value.filter { it.peerPin == fp }.forEach { it.close() }; logLine("cihaz kaldırıldı") }
+    fun forgetAll() { trust.clear(); sessions.value.forEach { it.close() }; logLine("tüm eşleşmeler silindi") }
     private suspend fun pause(ms: Long) { withTimeoutOrNull(ms) { kicks.first() } }
 
     fun logLine(s: String) {
@@ -142,7 +146,7 @@ class Node(
         val first = nearby.value[info.id] == null
         nearby.update { it + (info.id to Nearby(info, host, port, System.currentTimeMillis())) }
         if (first) logLine("görüldü: ${info.name} ($host:$port)")
-        if (sessions.value.any { it.peer.id == info.id } || blocked(host) || host in active) return
+        if (sessions.value.any { it.peer.id == info.id } || blocked(host) || host in active || trust.isBlocked("", info.id)) return
         if (me.id < info.id) dial(host, port)
         else if (waiting.add(host)) scope.launch {
             delay(6000); waiting.remove(host)

@@ -105,9 +105,10 @@ fun App(act: MainActivity) {
                 Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
                     Page(tab, t.glass) { tab -> when (tab) { 0 -> Devices(act); 1 -> PcTab(); 2 -> PhoneTab(act); 3 -> LocTab()
                         else -> { ThemeEditor(t, Core::setTheme) { pickBg.launch(arrayOf("image/*")) }
-                            OutlinedButton({ Onboard.show = true }) { Text(L("ob_guide")) }
+                            PairedDevices(Core.node.trust, Core.node.sessions.collectAsState().value.map { it.peerPin }.toSet(), Perm.FOR_PHONE) { Core.node.forget(it) }
+                                OutlinedButton({ Onboard.show = true }) { Text(L("ob_guide")) }
                                 OutlinedButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Text("GPL-3.0 • GitHub") }
-                                OutlinedButton({ Core.node.trust.clear() }) { Text(L("reset_pairs")) } } } }
+                                OutlinedButton({ Core.node.forgetAll() }) { Text(L("reset_pairs")) } } } }
                 }
             }
             FlingLayer()
@@ -142,7 +143,7 @@ fun App(act: MainActivity) {
     Panel(L("nearby")) {
         near.values.filter { n -> sess.none { it.peer.id == n.info.id } }.forEach { n -> Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(Icons.Default.Wifi); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(n.info.name, fontWeight = FontWeight.Bold); Text(n.host, style = MaterialTheme.typography.bodySmall) }
-            Button({ Core.node.dial(n.host, n.port) }) { Text(L("connect")) } } }
+            Button({ Core.node.connect(n.host, n.port) }) { Text(L("connect")) } } }
         Text(L("nearby_hint"), style = MaterialTheme.typography.bodySmall)
     }
     Panel(L("cable_bt")) {
@@ -151,7 +152,7 @@ fun App(act: MainActivity) {
         Text(L("bt_tip"), style = MaterialTheme.typography.bodySmall)
         var ip by remember { mutableStateOf("") }
         OutlinedTextField(ip, { ip = it }, Modifier.fillMaxWidth(), label = { Text(L("ip_label")) }, singleLine = true)
-        Button({ if (ip.isNotBlank()) Core.node.dial(ip.trim()) }) { Icon(Icons.Default.Bluetooth, null); Text("  " + L("connect")) }
+        Button({ if (ip.isNotBlank()) Core.node.connect(ip.trim()) }) { Icon(Icons.Default.Bluetooth, null); Text("  " + L("connect")) }
     }
 }
 

@@ -7,6 +7,18 @@ android {
   kotlinOptions { jvmTarget = "17" }
   packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/INDEX.LIST", "META-INF/DEPENDENCIES", "META-INF/versions/**", "META-INF/*.kotlin_module") }
   lint { abortOnError = false }
+  signingConfigs {
+    create("release") {
+      val ks = System.getenv("JUBATUS_KEYSTORE")
+      if (ks != null) {
+        storeFile = file(ks)
+        storePassword = System.getenv("JUBATUS_KS_PASS")
+        keyAlias = System.getenv("JUBATUS_KEY_ALIAS") ?: "jubatus"
+        keyPassword = System.getenv("JUBATUS_KEY_PASS") ?: System.getenv("JUBATUS_KS_PASS")
+      }
+    }
+  }
+  buildTypes { release { isMinifyEnabled = false; signingConfig = signingConfigs.getByName("release") } }
 }
 dependencies {
   implementation(project(":shared"))

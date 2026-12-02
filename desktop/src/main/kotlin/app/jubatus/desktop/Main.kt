@@ -93,9 +93,10 @@ fun App() {
                     Page(tab, t.glass) { tab -> when (tab) { 0 -> Devices(); 1 -> PhoneTab(); 2 -> Files(); 3 -> Mirror(); 4 -> Notifs(); 5 -> Location(); 6 -> MediaTab()
                         else -> Column(Modifier.verticalScroll(rememberScrollState())) {
                             ThemeEditor(t, Core::setTheme) { pick(L("bg_pick"))?.let { f -> Core.setTheme(t.copy(bgImage = f.absolutePath)) } }
+                            PairedDevices(Core.node.trust, Core.node.sessions.collectAsState().value.map { it.peerPin }.toSet(), Perm.FOR_PC) { Core.node.forget(it) }
                             OutlinedButton({ Onboard.show = true }) { Text(L("ob_guide")) }
                             OutlinedButton({ runCatching { Desktop.getDesktop().browse(java.net.URI(REPO_URL)) } }) { Text("GPL-3.0 • GitHub") }
-                            OutlinedButton({ Core.node.trust.clear() }) { Text(L("reset_pairs")) }
+                            OutlinedButton({ Core.node.forgetAll() }) { Text(L("reset_pairs")) }
                         } } }
                 }
             }
@@ -133,7 +134,7 @@ fun App() {
         near.values.filter { n -> sess.none { it.peer.id == n.info.id } }.forEach { n ->
             Row(verticalAlignment = Alignment.CenterVertically) { Avatar(Icons.Default.Wifi); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) { Text(n.info.name, fontWeight = FontWeight.Bold); Text(n.host, style = MaterialTheme.typography.bodySmall) }
-                Button({ Core.node.dial(n.host, n.port) }) { Text(L("connect")) } } }
+                Button({ Core.node.connect(n.host, n.port) }) { Text(L("connect")) } } }
         Text(L("nearby_hint"), style = MaterialTheme.typography.bodySmall)
     }
     Panel(L("cable_bt")) {
@@ -143,7 +144,7 @@ fun App() {
         var ip by remember { mutableStateOf("") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(ip, { ip = it }, label = { Text(L("ip_label")) }, singleLine = true, modifier = Modifier.weight(1f))
-            Button({ if (ip.isNotBlank()) Core.node.dial(ip.trim()) }) { Icon(Icons.Default.Bluetooth, null); Spacer(Modifier.width(6.dp)); Text(L("connect")) }
+            Button({ if (ip.isNotBlank()) Core.node.connect(ip.trim()) }) { Icon(Icons.Default.Bluetooth, null); Spacer(Modifier.width(6.dp)); Text(L("connect")) }
         }
     }
 }

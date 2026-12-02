@@ -30,6 +30,8 @@ class Session(
     val hasPeer get() = ::peer.isInitialized
     @Volatile var lastError = ""
     @Volatile var ready = false
+    @Volatile var peerPin = ""
+    private val deniedSeen = HashSet<String>()
     var onLog: (String) -> Unit = {}
     @Volatile private var lastRx = System.currentTimeMillis()
     private val inp by lazy {
@@ -74,7 +76,8 @@ class Session(
             sock.startHandshake()
             onLog("TLS tamam: ${sock.session.protocol}")
             val peerFp = fingerprint(sock.session.peerCertificates[0].encoded)
-            send(pkt(T.HELLO, "id" to me.id, "name" to me.name, "platform" to me.platform))
+            peerPin = peerFp
+            send(pkt(T.HELLO, "id" to me.id, "name" to me.name, "platform" to me.platform, "v" to 2))
             val h = read(); if (h.type != T.HELLO) { lastError = "HELLO bekleniyordu, gelen: ${h.type}"; return@withContext }
             peer = DeviceInfo(h.s("id"), h.s("name"), h.s("platform"))
             if (!onHello(this@Session)) { lastError = "aynı cihazla başka bir bağlantı sürüyor (bu kopya kapatıldı)"; return@withContext }
@@ -84,12 +87,24 @@ class Session(
             val ps = read(); if (ps.type != T.PAIR_STATE) { lastError = "PAIR_STATE bekleniyordu, gelen: ${ps.type}"; return@withContext }
             val need = !(known && ps.s("known") == "true")
             if (need) {
+                if (trust.isBlocked(peerFp, peer.id)) { lastError = "bu cihaz kaldırılmıştı; sen elle bağlanana kadar eşleşme istekleri yok sayılır"; return@withContext }
                 onLog("eşleşme gerekli (ben tanıyorum=$known, karşı=${ps.s("known")})")
-                val ok = withTimeoutOrNull(60_000) { askPair(peer, pairingCode(myFp, peerFp)) } ?: false
+                if (h.i("v") < 2) { lastError = "karşı cihazın sürümü eski: güvenli eşleşme için iki cihazı da güncelle"; return@withContext }
+                val nonce = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+                send(pkt(T.PAIR_COMMIT, "c" to hexOf(sha256(myFp.toByteArray() + nonce))))
+                val pcm = read(); if (pcm.type != T.PAIR_COMMIT) { lastError = "PAIR_COMMIT bekleniyordu, gelen: ${pcm.type}"; return@withContext }
+                send(pkt(T.PAIR_REVEAL, "n" to hexOf(nonce)))
+                val prv = read(); if (prv.type != T.PAIR_REVEAL) { lastError = "PAIR_REVEAL bekleniyordu, gelen: ${prv.type}"; return@withContext }
+                val peerNonce = bytesOf(prv.s("n"))
+                if (peerNonce.size != 16 || hexOf(sha256(peerFp.toByteArray() + peerNonce)) != pcm.s("c")) {
+                    lastError = "eşleşme taahhüdü doğrulanamadı (olası saldırı)"; return@withContext
+                }
+                val code = sasCode(myFp, nonce, peerFp, peerNonce)
+                val ok = withTimeoutOrNull(60_000) { askPair(peer, code) } ?: false
                 send(pkt(if (ok) T.PAIR_OK else T.PAIR_NO))
                 sock.soTimeout = 75_000
                 if (!ok || read().type != T.PAIR_OK) { lastError = "eşleşme reddedildi veya zaman aşımı"; return@withContext }
-                trust.add(peerFp, peer.name)
+                trust.add(peerFp, peer.name, peer.id, peer.platform)
             }
             sock.soTimeout = 0
             ready = true
@@ -108,6 +123,15 @@ class Session(
                         if (p.type == T.PING) continue
                         if (p.type == T.BYE) break
                         val lim = Limited(inp, p.payload)
+                        val perm = Perm.forPacket(p.type)
+                        if (perm != null && !trust.allows(peerFp, perm)) {
+                            lim.drain()
+                            if (deniedSeen.add(p.type)) {
+                                onLog("engellendi: ${p.type} ($perm izni kapalı)")
+                                runCatching { send(pkt(T.NOTICE, "code" to "denied", "detail" to L("perm_$perm"))) }
+                            }
+                            continue
+                        }
                         onPacket(this@Session, p, lim)
                         lim.drain()
                     }
